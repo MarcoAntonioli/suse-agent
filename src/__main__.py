@@ -60,7 +60,9 @@ async def _run(auto: bool) -> None:
     agent = build_agent(llm, tools)
 
     if auto:
-        # Autonomous workflow: discover → summarise → confirm → install
+        console.print()
+        console.rule("[bold]SUSE Multi-Linux Manager Agent[/bold]")
+        console.print()
         await run_workflow(agent)
         return
 
