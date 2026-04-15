@@ -64,12 +64,12 @@ class Settings:
             keycloak=KeycloakConfig(
                 base_url=_require("KEYCLOAK_BASE_URL"),
                 realm=_require("KEYCLOAK_REALM"),
-                scopes=os.getenv("KEYCLOAK_SCOPES", "openid mcp:read mcp:write offline_access"),
+                scopes=os.getenv(
+                    "KEYCLOAK_SCOPES", "openid mcp:read mcp:write offline_access"
+                ),
             ),
             mcp=McpConfig(
                 endpoint=_require("MCP_ENDPOINT"),
             ),
-            token_cache_dir=Path(
-                os.getenv("TOKEN_CACHE_DIR", "~/.suse-agent")
-            ).expanduser(),
+            token_cache_dir=Path(os.getenv("TOKEN_CACHE_DIR", ".suse-agent")),
         )
