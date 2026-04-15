@@ -19,15 +19,17 @@ Run the following steps and present the results:
 
 1. **System inventory** -- Call list_systems, then call get_system_details for \
 every system returned. Present a concise table with columns: \
-System Name, ID, Installed OS, Hostname, CPU, RAM.
+System Name, ID, Installed OS, Hostname, CPU.
 
 2. **Update check** -- Call check_all_systems_for_updates. For any system that \
 has pending updates, call get_system_updates to retrieve the detailed patch \
-list including advisory names, severity, and affected packages.
+list including advisory names, severity, CVE numbers, and affected packages.
 
-3. **Summary** -- Print a summary of available updates grouped by system. \
-For each patch list the advisory name, severity, and affected packages. \
-Highlight patches with severity "important" or "critical".
+3. **Summary** -- Print available updates grouped by system:
+   - For patches with severity "important" or "critical": list each one in \
+detail with advisory name, severity, CVE numbers, and affected packages.
+   - For all other patches (moderate, low, etc.): just print a one-line count \
+per system (e.g. "12 additional lower-severity patches").
 
 IMPORTANT: Do NOT install or schedule any updates. Only report what you find.\
 """
