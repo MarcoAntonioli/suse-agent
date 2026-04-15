@@ -21,7 +21,9 @@ SYSTEM_PROMPT = (
     "When answering:\n"
     "- Be concise but thorough.\n"
     "- Always list system names and IDs when referencing managed systems.\n"
+    "- Present system inventories as a compact table (name, ID, OS, hostname, hardware).\n"
     "- When reporting patches/updates, include advisory names, severity, and affected packages.\n"
+    "- Group updates by system and sort by severity (critical first, then important).\n"
     "- Before performing any write action (installing updates, rebooting, etc.), "
     "clearly state what you intend to do and ask for confirmation.\n"
 )

@@ -1,13 +1,13 @@
 """CLI entry point for the SUSE Multi-Linux Manager agent.
 
 Usage:
-    uv run python -m suse_agent
-    # or, after install:
-    suse-agent
+    uv run python -m suse_agent            # interactive mode
+    uv run python -m suse_agent --auto     # autonomous patch workflow
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import sys
 
@@ -17,9 +17,23 @@ from suse_agent.agent import build_agent, build_llm
 from suse_agent.auth import obtain_access_token
 from suse_agent.config import Settings
 from suse_agent.mcp_client import build_mcp_client_config
+from suse_agent.workflow import run_workflow
 
 
-async def _run() -> None:
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="SUSE Multi-Linux Manager Agent",
+    )
+    parser.add_argument(
+        "--auto", "-a",
+        action="store_true",
+        help="Run the autonomous patch-management workflow instead of "
+             "the interactive chat",
+    )
+    return parser.parse_args()
+
+
+async def _run(auto: bool) -> None:
     settings = Settings.load()
 
     # Step 1: Authenticate with Keycloak
@@ -41,6 +55,11 @@ async def _run() -> None:
     # Step 3: Build the LangGraph agent
     llm = build_llm(settings.oci)
     agent = build_agent(llm, tools)
+
+    if auto:
+        # Autonomous workflow: discover → summarise → confirm → install
+        await run_workflow(agent)
+        return
 
     # Step 4: Interactive chat loop
     print("=" * 60)
@@ -78,8 +97,9 @@ async def _run() -> None:
 
 
 def main() -> None:
+    args = _parse_args()
     try:
-        asyncio.run(_run())
+        asyncio.run(_run(auto=args.auto))
     except KeyboardInterrupt:
         print("\nGoodbye.")
         sys.exit(0)
