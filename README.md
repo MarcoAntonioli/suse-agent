@@ -204,7 +204,7 @@ suse/
 
 **`agent.py`** — Two functions:
 - `build_llm()` creates a `ChatOpenAI` instance pointed at OCI GenAI. Authentication to OCI is handled by injecting an `httpx.Client` with `OciUserPrincipalAuth` from `oci-openai`, which signs requests using your `~/.oci/config` profile
-- `build_agent()` creates a LangGraph `create_react_agent` — a ReAct (Reason + Act) loop that gives the LLM access to the MCP tools and a system prompt tuned for system administration
+- `build_agent()` creates an agent via `create_agent` from `langchain.agents` — a ReAct (Reason + Act) loop that gives the LLM access to the MCP tools and a system prompt tuned for system administration
 
 **`__main__.py`** — The orchestrator. Runs these steps in sequence:
 1. `Settings.load()` — read config from `.env`
