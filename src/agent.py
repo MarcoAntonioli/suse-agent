@@ -10,8 +10,8 @@ import httpx
 from langchain.agents import create_agent
 from langchain_core.tools import BaseTool
 from langchain_openai import ChatOpenAI
+from langgraph.graph.state import CompiledStateGraph
 from oci_openai import OciUserPrincipalAuth
-
 from suse_agent.config import OciConfig
 
 SYSTEM_PROMPT = (
@@ -21,7 +21,9 @@ SYSTEM_PROMPT = (
     "When answering:\n"
     "- Be concise but thorough.\n"
     "- Always list system names and IDs when referencing managed systems.\n"
-    "- When reporting patches/updates, include advisory names, severity, and affected packages.\n"
+    "- Present system inventories as a compact table (name, ID, OS, hostname, CPU).\n"
+    "- When reporting patches/updates, include advisory names, severity, CVE numbers, and affected packages.\n"
+    "- List important/critical patches in detail; summarise lower-severity ones as a count.\n"
     "- Before performing any write action (installing updates, rebooting, etc.), "
     "clearly state what you intend to do and ask for confirmation.\n"
 )
@@ -40,7 +42,7 @@ def build_llm(config: OciConfig) -> ChatOpenAI:
     )
 
 
-def build_agent(llm: ChatOpenAI, tools: list[BaseTool]):
+def build_agent(llm: ChatOpenAI, tools: list[BaseTool]) -> CompiledStateGraph:
     """Create a LangGraph ReAct agent with the given LLM and tools."""
     return create_agent(
         model=llm,
