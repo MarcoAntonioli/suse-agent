@@ -14,24 +14,29 @@ from rich.markdown import Markdown
 
 console = Console()
 
-DISCOVERY_PROMPT = """\
-Run the following steps and present the results:
+INVENTORY_PROMPT = """\
+Call list_systems, then call get_system_details for every system returned. \
+Present a concise table with columns: System Name, ID, Installed OS, \
+Hostname, CPU.\
+"""
 
-1. **System inventory** -- Call list_systems, then call get_system_details for \
-every system returned. Present a concise table with columns: \
-System Name, ID, Installed OS, Hostname, CPU.
+UPDATES_PROMPT = """\
+Now check for available updates on all the systems listed above. \
+Call check_all_systems_for_updates. For any system that has pending updates, \
+call get_system_updates to retrieve the detailed patch list.
 
-2. **Update check** -- Call check_all_systems_for_updates. For any system that \
-has pending updates, call get_system_updates to retrieve the detailed patch \
-list including advisory names, severity, CVE numbers, and affected packages.
+Print a compact summary:
+- Start with a one-line total per system (e.g. "server1: 25 pending patches").
+- Then list ONLY patches with severity "critical" or "important": show \
+advisory name, severity, and affected packages. For CVEs, show only the \
+first identifier and add "+N more" if there are additional ones \
+(e.g. "CVE-2026-1234 +3 more").
+- Show at most 5 advisories per system. If there are more, add a line like \
+"... and 8 more important/critical advisories".
+- Do NOT list moderate, low, or other patches individually -- just include \
+them in the per-system total count.
 
-3. **Summary** -- Print available updates grouped by system:
-   - For patches with severity "important" or "critical": list each one in \
-detail with advisory name, severity, CVE numbers, and affected packages.
-   - For all other patches (moderate, low, etc.): just print a one-line count \
-per system (e.g. "12 additional lower-severity patches").
-
-IMPORTANT: Do NOT install or schedule any updates. Only report what you find.\
+Keep the output short. Do NOT install or schedule any updates.\
 """
 
 INSTALL_PROMPT = (
@@ -43,27 +48,47 @@ INSTALL_PROMPT = (
 )
 
 
+def _last_ai_content(result: dict) -> str | None:
+    """Extract the content of the last AI message with text."""
+    ai_messages = [m for m in result["messages"] if m.type == "ai" and m.content]
+    return ai_messages[-1].content if ai_messages else None
+
+
 async def run_workflow(agent: Any) -> None:
     """Execute the autonomous discover-and-patch workflow."""
 
-    # ── Steps 1-3: discover systems, check updates, summarise ────────
-    with console.status(
-        "[bold]Discovering systems and checking for updates...[/bold]"
-    ):
+    # ── Step 1: system inventory ────────────────────────────────────
+    with console.status("[bold]Discovering managed systems...[/bold]"):
         result = await agent.ainvoke(
-            {"messages": [{"role": "user", "content": DISCOVERY_PROMPT}]},
+            {"messages": [{"role": "user", "content": INVENTORY_PROMPT}]},
         )
 
-    ai_messages = [m for m in result["messages"] if m.type == "ai" and m.content]
-    if ai_messages:
+    content = _last_ai_content(result)
+    if content:
         console.print()
-        console.print(Markdown(ai_messages[-1].content))
+        console.print(Markdown(content))
         console.print()
     else:
         console.print("\n[dim](no response from agent)[/dim]\n")
         return
 
-    # ── Step 4: ask user for confirmation ────────────────────────────
+    # ── Step 2: check for updates ───────────────────────────────────
+    messages = result["messages"] + [
+        {"role": "user", "content": UPDATES_PROMPT},
+    ]
+    with console.status("[bold]Checking for available updates...[/bold]"):
+        result = await agent.ainvoke({"messages": messages})
+
+    content = _last_ai_content(result)
+    if content:
+        console.print()
+        console.print(Markdown(content))
+        console.print()
+    else:
+        console.print("\n[dim](no updates found)[/dim]\n")
+        return
+
+    # ── Step 3: ask user for confirmation ────────────────────────────
     console.rule()
     try:
         answer = input(
@@ -77,17 +102,17 @@ async def run_workflow(agent: Any) -> None:
         console.print("[dim]Skipped -- no patches were scheduled.[/dim]")
         return
 
-    # ── Step 5: install with full conversation context ───────────────
+    # ── Step 4: install with full conversation context ───────────────
     messages = result["messages"] + [
         {"role": "user", "content": INSTALL_PROMPT},
     ]
     with console.status("[bold]Scheduling patch installations...[/bold]"):
         result = await agent.ainvoke({"messages": messages})
 
-    ai_messages = [m for m in result["messages"] if m.type == "ai" and m.content]
-    if ai_messages:
+    content = _last_ai_content(result)
+    if content:
         console.print()
-        console.print(Markdown(ai_messages[-1].content))
+        console.print(Markdown(content))
         console.print()
     else:
         console.print("\n[dim](no patches were scheduled)[/dim]\n")
