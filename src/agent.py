@@ -10,8 +10,8 @@ import httpx
 from langchain.agents import create_agent
 from langchain_core.tools import BaseTool
 from langchain_openai import ChatOpenAI
+from langgraph.graph.state import CompiledStateGraph
 from oci_openai import OciUserPrincipalAuth
-
 from suse_agent.config import OciConfig
 
 SYSTEM_PROMPT = (
@@ -42,7 +42,7 @@ def build_llm(config: OciConfig) -> ChatOpenAI:
     )
 
 
-def build_agent(llm: ChatOpenAI, tools: list[BaseTool]):
+def build_agent(llm: ChatOpenAI, tools: list[BaseTool]) -> CompiledStateGraph:
     """Create a LangGraph ReAct agent with the given LLM and tools."""
     return create_agent(
         model=llm,

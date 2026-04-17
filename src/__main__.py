@@ -14,7 +14,6 @@ import sys
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from rich.console import Console
 from rich.markdown import Markdown
-
 from suse_agent.agent import build_agent, build_llm
 from suse_agent.auth import obtain_access_token
 from suse_agent.config import Settings
@@ -29,10 +28,11 @@ def _parse_args() -> argparse.Namespace:
         description="SUSE Multi-Linux Manager Agent",
     )
     parser.add_argument(
-        "--auto", "-a",
+        "--auto",
+        "-a",
         action="store_true",
         help="Run the autonomous patch-management workflow instead of "
-             "the interactive chat",
+        "the interactive chat",
     )
     return parser.parse_args()
 
@@ -63,7 +63,7 @@ async def _run(auto: bool) -> None:
         console.print()
         console.rule("[bold]SUSE Multi-Linux Manager Agent[/bold]")
         console.print()
-        await run_workflow(agent)
+        await run_workflow(agent, console=console)
         return
 
     # Step 4: Interactive chat loop
